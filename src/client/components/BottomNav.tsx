@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { TvIcon, FilmIcon, SearchIcon, UserIcon } from "./icons";
 
 const tabs = [
@@ -8,7 +8,11 @@ const tabs = [
   { to: "/profile", label: "Profile", Icon: UserIcon },
 ];
 
+// Pages opened from Profile keep the Profile tab selected.
+const PROFILE_PAGES = /^\/(all|favorites|list|import|wrapped)(\/|$)/;
+
 export function BottomNav() {
+  const inProfile = PROFILE_PAGES.test(useLocation().pathname);
   return (
     <nav className="bottomnav">
       {tabs.map(({ to, label, Icon, end }) => (
@@ -16,7 +20,9 @@ export function BottomNav() {
           key={to}
           to={to}
           end={end}
-          className={({ isActive }) => (isActive ? "active" : "")}
+          className={({ isActive }) =>
+            isActive || (to === "/profile" && inProfile) ? "active" : ""
+          }
         >
           <Icon />
           {label}
