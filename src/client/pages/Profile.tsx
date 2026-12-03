@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type {
   LibraryItem,
   ListSummary,
@@ -34,6 +34,8 @@ export function Profile({
     { ref: number; name: string; kind: string }[]
   >([]);
   const nav = useNavigate();
+  const [sp, setSp] = useSearchParams();
+  const [broken, setBroken] = useState<string[]>([]);
 
   useEffect(() => {
     api
@@ -66,46 +68,45 @@ export function Profile({
   const favShows = shows.filter((i) => i.is_favorite);
   const favMovies = movies.filter((i) => i.is_favorite);
 
+  // Artwork you can use as a cover: favorites first, then recent.
+  const artwork = [...favShows, ...shows, ...movies].filter(
+    (i, n, all) => i.backdrop_path && all.findIndex((x) => x.id === i.id) === n,
+  );
+  const fallback = artwork[0]?.backdrop_path
+    ? TMDB_IMG(artwork[0].backdrop_path, "w500")
+    : null;
+  // Old export cover links can be dead, so skip any image that fails to load.
+  const cover = [user.cover_url, fallback].find(
+    (u) => u && !broken.includes(u),
+  );
+  const picking = sp.get("sheet") === "cover";
+
+  async function pickCover(ref: number) {
+    await api.setCover(ref);
+    setBroken([]);
+    onChange();
+    nav(-1);
+  }
+
   return (
     <>
-      {/* Cover header with avatar */}
-      <div
-        style={{
-          position: "relative",
-          aspectRatio: "16/8",
-          overflow: "hidden",
-          background: "var(--bg-elev-2)",
-        }}
-      >
-        {user.cover_url && (
+      <div className="profile-cover">
+        {cover && (
           <img
-            src={user.cover_url}
+            src={cover}
             alt=""
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              opacity: 0.7,
-            }}
+            onError={() => setBroken((b) => [...b, cover])}
           />
         )}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "linear-gradient(transparent 40%, var(--bg))",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: 12,
-            left: 16,
-            display: "flex",
-            alignItems: "flex-end",
-            gap: 12,
-          }}
-        >
+        {!user.is_demo && artwork.length > 0 && (
+          <button
+            className="cover-edit"
+            onClick={() => setSp({ sheet: "cover" })}
+          >
+            Change cover
+          </button>
+        )}
+        <div className="profile-id">
           <div className="avatar">
             {user.avatar_url ? (
               <img src={user.avatar_url} alt="" />
@@ -113,53 +114,29 @@ export function Profile({
               <span>{(user.name || user.email)[0]?.toUpperCase()}</span>
             )}
           </div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22 }}>
-              {user.name || user.email.split("@")[0]}
-            </h1>
-            {user.bio && (
-              <p className="muted" style={{ margin: "2px 0 0", fontSize: 13 }}>
-                {user.bio}
-              </p>
-            )}
+          <div style={{ minWidth: 0 }}>
+            <h1>{user.name || user.email.split("@")[0]}</h1>
+            {user.bio && <p className="muted">{user.bio}</p>}
           </div>
         </div>
       </div>
 
-      <WrappedBanner />
-
-      <div className="section-head static">
-        <h2>Stats</h2>
-      </div>
-      <div className="stat-grid">
-        <Stat num={stats?.shows} label="TV Shows" />
-        <Stat num={stats?.movies_watched} label="Movies watched" />
-        <Stat num={stats?.episodes_watched} label="Episodes watched" accent />
-        <Stat num={stats?.movies} label="Movies tracked" />
+      <div className="stat-strip">
+        <Stat num={stats?.episodes_watched} label="Episodes" accent />
+        <Stat num={stats?.shows} label="TV shows" />
+        <Stat num={stats?.movies_watched} label="Movies seen" />
         <Stat
           text={stats ? hours(stats.tv_minutes) : undefined}
-          label="Time in TV shows"
-          accent
+          label="Watching TV"
         />
         <Stat
           text={stats ? hours(stats.movie_minutes) : undefined}
-          label="Time in movies"
+          label="In movies"
         />
+        <Stat num={stats?.movies} label="Movies saved" />
       </div>
 
-      {lists.length > 0 && (
-        <section>
-          <div className="section-head static">
-            <h2>Lists</h2>
-            <span className="count">{lists.length}</span>
-          </div>
-          <div className="row">
-            {lists.map((l) => (
-              <ListCard key={l.id} list={l} />
-            ))}
-          </div>
-        </section>
-      )}
+      <WrappedBanner />
 
       {shows.length > 0 && (
         <Showcase title="Shows" to="/all/show" items={shows} />
@@ -183,51 +160,86 @@ export function Profile({
           heart
         />
       )}
-
-      <TmdbKeySettings />
-
-      {user.is_admin && <AdminPanel />}
-
-      {unmatched.length > 0 && (
-        <div style={{ padding: 16 }}>
-          <h2 style={{ fontSize: 16 }}>
-            Fix missing posters{" "}
-            <span className="count">{unmatched.length}</span>
-          </h2>
-          <RelinkHint />
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {unmatched.map((u) => (
-              <RelinkRow
-                key={u.ref}
-                item={u}
-                onDone={() =>
-                  setUnmatched((cur) => cur.filter((x) => x.ref !== u.ref))
-                }
-              />
+      {lists.length > 0 && (
+        <section>
+          <div className="section-head static">
+            <h2>Lists</h2>
+            <span className="count">{lists.length}</span>
+          </div>
+          <div className="row">
+            {lists.map((l) => (
+              <ListCard key={l.id} list={l} />
             ))}
+          </div>
+        </section>
+      )}
+
+      <details className="settings">
+        <summary>
+          Settings
+          {unmatched.length > 0 && (
+            <span className="count">{unmatched.length} missing posters</span>
+          )}
+        </summary>
+        <TmdbKeySettings />
+
+        {user.is_admin && <AdminPanel />}
+
+        {unmatched.length > 0 && (
+          <div style={{ padding: 16 }}>
+            <h2 style={{ fontSize: 16 }}>
+              Fix missing posters{" "}
+              <span className="count">{unmatched.length}</span>
+            </h2>
+            <RelinkHint />
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {unmatched.map((u) => (
+                <RelinkRow
+                  key={u.ref}
+                  item={u}
+                  onDone={() =>
+                    setUnmatched((cur) => cur.filter((x) => x.ref !== u.ref))
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="settings-actions">
+          <Link className="btn ghost" to="/import">
+            Re-import data
+          </Link>
+          <button className="btn ghost" onClick={logout}>
+            Log out
+          </button>
+        </div>
+      </details>
+
+      {picking && (
+        <div className="modal-backdrop" onClick={() => nav(-1)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="section-head static">
+              <h2>Choose a cover</h2>
+              <button className="chip" onClick={() => nav(-1)}>
+                Close
+              </button>
+            </div>
+            <div className="cover-grid">
+              {artwork.slice(0, 40).map((i) => (
+                <button key={i.id} onClick={() => pickCover(i.ref)}>
+                  <img
+                    src={TMDB_IMG(i.backdrop_path!, "w342")}
+                    alt={i.name}
+                    loading="lazy"
+                  />
+                  <span>{i.name}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
-
-      <div
-        style={{
-          padding: 16,
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
-      >
-        <Link
-          className="btn ghost"
-          to="/import"
-          style={{ textAlign: "center" }}
-        >
-          Re-import data
-        </Link>
-        <button className="btn ghost" onClick={logout}>
-          Log out
-        </button>
-      </div>
     </>
   );
 }
