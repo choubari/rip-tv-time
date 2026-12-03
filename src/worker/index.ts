@@ -141,6 +141,20 @@ app.get("/api/me", requireAuth, async (c) => {
   return c.json({ ...u, is_admin: isAdmin(c.env, u?.email), is_demo: demo });
 });
 
+// Use one of your titles' artwork as the profile cover.
+app.post("/api/me/cover", requireAuth, blockDemo, async (c) => {
+  const { ref } = await c.req.json<{ ref: number }>();
+  const res = await c.env.DB.prepare(
+    `UPDATE users SET cover_url = (SELECT 'https://image.tmdb.org/t/p/w780' || backdrop_path FROM titles WHERE rowid = ?1)
+     WHERE id = ?2 AND EXISTS (
+       SELECT 1 FROM titles t JOIN library l ON l.title_id = t.id
+       WHERE t.rowid = ?1 AND l.user_id = ?2 AND t.backdrop_path LIKE '/%')`,
+  )
+    .bind(ref, c.get("userId"))
+    .run();
+  return c.json({ ok: !!res.meta.changes });
+});
+
 // Admin-only: manage the invite allowlist.
 async function requireAdmin(c: any, next: any) {
   const email = await sessionEmail(c.env, c.get("userId"));

@@ -49,6 +49,8 @@ export const api = {
   demoLogin: () => req<{ ok: boolean }>("/api/auth/demo", { method: "POST" }),
   logout: () => req("/api/auth/logout", { method: "POST" }),
   me: () => req<UserProfile>("/api/me"),
+  setCover: (ref: number) =>
+    req<{ ok: boolean }>("/api/me/cover", json({ ref })),
   allowed: () => req<string[]>("/api/admin/allowed"),
   allow: (email: string) => req("/api/admin/allowed", json({ email })),
   disallow: (email: string) =>
