@@ -50,6 +50,7 @@ import {
   rateLimit,
 } from "./store";
 import type { Status } from "../../shared/types";
+import { buildMemories, type MemoryRow } from "../../shared/memories";
 import { getUpcoming, refreshUpcoming } from "./upcoming";
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -271,6 +272,29 @@ app.get(
     });
   },
 );
+
+app.get("/api/memories", requireAuth, async (c) => {
+  const today = c.req.query("today") ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today))
+    return c.json({ error: "bad date" }, 400);
+  // Date#getTimezoneOffset(), turned into an SQLite modifier.
+  const shift = `${-(Number(c.req.query("offset")) || 0)} minutes`;
+  // 29 February memories simply wait for the next leap year.
+  const { results } = await c.env.DB.prepare(
+    `SELECT t.rowid AS ref, 'show' AS kind, t.name, t.poster_path, datetime(w.watched_at) AS at
+       FROM watched_episodes w JOIN titles t ON t.id = w.title_id
+      WHERE w.user_id = ?1 AND w.watched = 1 AND w.season > 0
+        AND strftime('%m-%d', w.watched_at, ?2) = ?3
+     UNION ALL
+     SELECT t.rowid, 'movie', t.name, t.poster_path, datetime(l.last_watched_at)
+       FROM library l JOIN titles t ON t.id = l.title_id
+      WHERE l.user_id = ?1 AND l.kind = 'movie' AND l.status = 'finished'
+        AND strftime('%m-%d', l.last_watched_at, ?2) = ?3`,
+  )
+    .bind(c.get("userId"), shift, today.slice(5))
+    .all<MemoryRow>();
+  return c.json(buildMemories(results, today));
+});
 
 app.get("/api/lists", requireAuth, async (c) =>
   c.json(await getLists(c.env, c.get("userId"))),
