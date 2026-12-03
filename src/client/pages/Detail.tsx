@@ -3,6 +3,7 @@ import {
   Link,
   useParams,
   useNavigate,
+  useLocation,
   useSearchParams,
 } from "react-router-dom";
 import type { Status } from "../../../shared/types";
@@ -40,12 +41,34 @@ export function Detail() {
       },
       { replace: true },
     );
-  const [modalEp, setModalEp] = useState<{
-    season: number;
-    ep: SeasonData["episodes"][number];
-  } | null>(null);
   const nav = useNavigate();
+  const location = useLocation();
   const id = t?.id ?? "";
+
+  // The open episode sheet lives in the URL (?ep=season:episode), so the
+  // browser's back button or gesture closes it instead of leaving the page.
+  const epParam = sp.get("ep");
+  const openEp = (season: number, episode: number) =>
+    setSp(
+      (prev) => {
+        const n = new URLSearchParams(prev);
+        n.set("ep", `${season}:${episode}`);
+        return n;
+      },
+      { state: { sheet: true } },
+    );
+  const closeEp = () => {
+    if (location.state?.sheet) nav(-1);
+    else
+      setSp(
+        (prev) => {
+          const n = new URLSearchParams(prev);
+          n.delete("ep");
+          return n;
+        },
+        { replace: true },
+      );
+  };
 
   useEffect(() => {
     setNotFound(false);
@@ -202,6 +225,11 @@ export function Detail() {
       </>
     );
   if (!t) return <Loading />;
+  const [epSeason, epNumber] = (epParam ?? "").split(":").map(Number);
+  const sheetEp = showSeasons
+    .find((x) => x.season === epSeason)
+    ?.episodes.find((x) => x.episode === epNumber);
+  const modalEp = sheetEp ? { season: epSeason, ep: sheetEp } : null;
   const isShow = t.kind === "show";
 
   const patch = (p: Record<string, unknown>) => {
@@ -483,7 +511,7 @@ export function Detail() {
               </div>
             </div>
           )}
-          <Relink refId={t.ref} onDone={() => location.reload()} />
+          <Relink refId={t.ref} onDone={() => window.location.reload()} />
         </div>
       )}
 
@@ -545,7 +573,7 @@ export function Detail() {
                 allOn={allOn}
                 onToggle={setEp}
                 onToggleAll={setSeasonAll}
-                onOpen={(ep) => setModalEp({ season: s.season, ep })}
+                onOpen={(ep) => openEp(s.season, ep.episode)}
               />
             );
           })}
@@ -568,7 +596,7 @@ export function Detail() {
           onSetPlays={(n) => {
             setEpPlays(modalEp.season, modalEp.ep.episode, n);
           }}
-          onClose={() => setModalEp(null)}
+          onClose={closeEp}
         />
       )}
 
