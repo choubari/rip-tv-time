@@ -301,14 +301,21 @@ app.get(
   rl((c) => `extra:${c.get("userId")}`, 300, 60),
   async (c) => {
     const t = await getTitle(c.env, c.get("userId"), c.req.param("ref")!, true);
+    // Cloudflare tells us the visitor's country.
+    const country = c.req.header("cf-ipcountry") || "US";
     if (!t || !t.tmdb_id)
       return c.json({
         cast: [],
         imdb_id: null,
         tmdb_rating: null,
         tmdb_votes: null,
+        streaming: [],
+        streaming_link: null,
+        country,
       });
-    return c.json(await fetchExtra(await tmdbKey(c.env), t.kind, t.tmdb_id));
+    return c.json(
+      await fetchExtra(await tmdbKey(c.env), t.kind, t.tmdb_id, country),
+    );
   },
 );
 

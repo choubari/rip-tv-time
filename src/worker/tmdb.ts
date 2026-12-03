@@ -284,6 +284,9 @@ export interface TitleExtra {
   imdb_id: string | null;
   tmdb_rating: number | null; // 0-10
   tmdb_votes: number | null;
+  streaming: { name: string; logo_path: string | null }[];
+  streaming_link: string | null;
+  country: string;
 }
 
 /** Cast (with photos) + rating for a title's about page (one TMDB call). */
@@ -291,18 +294,22 @@ export async function fetchExtra(
   key: string | undefined,
   kind: "show" | "movie",
   tmdbId: number,
+  country = "US",
 ): Promise<TitleExtra> {
   const empty: TitleExtra = {
     cast: [],
     imdb_id: null,
     tmdb_rating: null,
     tmdb_votes: null,
+    streaming: [],
+    streaming_link: null,
+    country,
   };
   const d = await tmdb<any>(
     key,
     `/${kind === "show" ? "tv" : "movie"}/${tmdbId}`,
     {
-      append_to_response: "credits,external_ids",
+      append_to_response: "credits,external_ids,watch/providers",
     },
   );
   if (!d) return empty;
@@ -314,7 +321,20 @@ export async function fetchExtra(
       profile_path: c.profile_path || null,
     }),
   );
+  // Availability data comes from JustWatch via TMDB, per country.
+  const here = d["watch/providers"]?.results?.[country];
+  const providers: any[] = [
+    ...(here?.flatrate ?? []),
+    ...(here?.free ?? []),
+    ...(here?.ads ?? []),
+  ];
+  const streaming = [
+    ...new Map(providers.map((p) => [p.provider_id, p])).values(),
+  ].map((p) => ({ name: p.provider_name, logo_path: p.logo_path || null }));
   return {
+    streaming,
+    streaming_link: here?.link ?? null,
+    country,
     cast,
     imdb_id: d.external_ids?.imdb_id || d.imdb_id || null,
     tmdb_rating: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
