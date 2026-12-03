@@ -3,6 +3,7 @@ import type {
   ListSummary,
   Stats,
   UserProfile,
+  Upcoming,
 } from "../../../shared/types";
 import type { Wrapped } from "../../../shared/wrapped";
 import type { SearchResult, SeasonData, PersonDetail } from "../../worker/tmdb";
@@ -126,6 +127,10 @@ export const api = {
   suggestions: () =>
     req<(SearchResult & { because: string })[]>("/api/suggestions"),
 
+  upcoming: (today: string) =>
+    req<{ items: Upcoming[]; refreshed: number; pending: number }>(
+      `/api/upcoming?today=${today}`,
+    ),
   lists: () => req<ListSummary[]>("/api/lists"),
   addToList: (ref: number, list: string) =>
     req<{ ok: boolean }>("/api/lists/add", json({ ref, list })),

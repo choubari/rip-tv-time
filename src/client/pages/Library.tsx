@@ -43,6 +43,11 @@ export function Library({ kind, heading }: { kind: Kind; heading: string }) {
       <div className="topbar">
         <h1>{heading}</h1>
         <div className="spacer" />
+        {kind === "show" && (
+          <Link to="/upcoming" className="chip">
+            Upcoming
+          </Link>
+        )}
         <Link to="/import" className="chip">
           Import
         </Link>

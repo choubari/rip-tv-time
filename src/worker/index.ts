@@ -50,6 +50,7 @@ import {
   rateLimit,
 } from "./store";
 import type { Status } from "../../shared/types";
+import { getUpcoming, refreshUpcoming } from "./upcoming";
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
@@ -253,6 +254,23 @@ app.get("/api/wrapped/:year", requireAuth, async (c) => {
   const offset = Number(c.req.query("offset")) || 0;
   return c.json(await getWrapped(c.env, c.get("userId"), year, offset));
 });
+
+app.get(
+  "/api/upcoming",
+  requireAuth,
+  rl((c) => `upcoming:${c.get("userId")}`, 200, 300),
+  async (c) => {
+    const today = c.req.query("today") ?? "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(today))
+      return c.json({ error: "bad date" }, 400);
+    const userId = c.get("userId");
+    const progress = await refreshUpcoming(c.env, userId);
+    return c.json({
+      items: await getUpcoming(c.env, userId, today),
+      ...progress,
+    });
+  },
+);
 
 app.get("/api/lists", requireAuth, async (c) =>
   c.json(await getLists(c.env, c.get("userId"))),
@@ -580,6 +598,7 @@ export default {
   ) {
     ctx.waitUntil(
       (async () => {
+        await refreshUpcoming(env, null);
         await resolveBatch(env, 50);
         await refreshNewEpisodes(env, 100);
       })(),

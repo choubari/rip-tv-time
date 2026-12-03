@@ -184,3 +184,14 @@ export const TMDB_IMG = (
   // Stills/posters can come from TVDB (already absolute URLs) as well as TMDB
   // (relative paths). Only prepend the TMDB host for relative TMDB paths.
   path?.startsWith("http") ? path : `https://image.tmdb.org/t/p/${size}${path}`;
+
+export interface Upcoming {
+  ref: number;
+  kind: Kind;
+  name: string;
+  poster_path: string | null;
+  season: number | null;
+  episode: number | null;
+  episode_name: string | null;
+  date: string; // YYYY-MM-DD
+}
