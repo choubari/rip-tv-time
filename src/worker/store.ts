@@ -329,7 +329,17 @@ export async function resolveBatch(
 
   let resolved = 0;
   for (const row of results) {
-    const meta = await resolveMeta(key, row.kind, row);
+    const tvdbId = row.tvdb_id;
+    const meta = await resolveMeta(key, row.kind, {
+      ...row,
+      tvdbYear:
+        row.kind === "show" && tvdbId
+          ? async () => {
+              const s = await fetchTvdbSeries(env.TVDB_API_KEY, tvdbId);
+              return Number(s?.first_air_date?.slice(0, 4)) || null;
+            }
+          : undefined,
+    });
     if (meta && meta.tmdb_id > 0) {
       await env.DB.prepare(
         // Keep the export's own name, runtime + episode total (all more reliable
