@@ -1170,15 +1170,22 @@ img {
   border-radius: 3px;
   background: var(--primary);
 }
-.wrapped-grid {
+.wrapped-numbers {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
   width: 100%;
-  max-width: 360px;
+  max-width: 420px;
+  margin: 8px 0 0;
 }
-.wrapped-grid .wrapped-poster {
-  width: 100%;
+.wrapped-numbers dd {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+}
+.wrapped-numbers dt {
+  font-size: 13px;
+  color: var(--text-dim);
 }
 .wrapped-months {
   display: grid;

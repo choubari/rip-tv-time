@@ -31,6 +31,10 @@ export interface Wrapped {
   weekdays: number[]; // watches per weekday, Sunday first
   biggestDay: { date: string; count: number; minutes: number } | null;
   topShows: WrappedTitle[];
+  shows: WrappedTitle[]; // every show watched this year
+  newShows: string[]; // shows first ever watched this year
+  tvMinutes: number;
+  movieMinutes: number;
   movieList: WrappedTitle[];
   topGenres: { name: string; share: number }[];
   first: { name: string; date: string } | null;
@@ -107,7 +111,20 @@ export function buildWrapped(
   const biggest = [...days].sort(
     (a, b) => b[1].count - a[1].count || b[1].minutes - a[1].minutes,
   )[0];
-  const all = [...titles.values()];
+  const all = [...titles.values()].sort(
+    (a, b) => b.minutes - a.minutes || b.count - a.count,
+  );
+  const shows = all.filter((t) => t.kind === "show");
+  const seenBefore = new Set(
+    events
+      .filter((e) => {
+        const d = toLocal(e.at, offset);
+        return d && d.getUTCFullYear() < year;
+      })
+      .map((e) => e.ref),
+  );
+  const minutesOf = (list: WrappedTitle[]) =>
+    list.reduce((n, t) => n + t.minutes, 0);
   const genreTotal = [...genres.values()].reduce((a, b) => a + b, 0);
   const mark = (x: { e: WatchEvent; d: Date } | undefined) =>
     x ? { name: x.e.name, date: x.d.toISOString().slice(0, 10) } : null;
@@ -123,10 +140,11 @@ export function buildWrapped(
     months,
     weekdays,
     biggestDay: biggest ? { date: biggest[0], ...biggest[1] } : null,
-    topShows: all
-      .filter((t) => t.kind === "show")
-      .sort((a, b) => b.minutes - a.minutes || b.count - a.count)
-      .slice(0, 5),
+    topShows: shows.slice(0, 5),
+    shows,
+    newShows: shows.filter((t) => !seenBefore.has(t.ref)).map((t) => t.name),
+    tvMinutes: minutesOf(shows),
+    movieMinutes: minutesOf(all.filter((t) => t.kind === "movie")),
     movieList: all.filter((t) => t.kind === "movie"),
     topGenres: [...genres]
       .sort((a, b) => b[1] - a[1])
