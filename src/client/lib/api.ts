@@ -4,6 +4,7 @@ import type {
   Stats,
   UserProfile,
 } from "../../../shared/types";
+import type { Wrapped } from "../../../shared/wrapped";
 import type { SearchResult, SeasonData, PersonDetail } from "../../worker/tmdb";
 import { toast } from "./toast";
 
@@ -87,6 +88,10 @@ export const api = {
   library: (kind?: string) =>
     req<LibraryItem[]>(`/api/library${kind ? `?kind=${kind}` : ""}`),
   stats: () => req<Stats>("/api/stats"),
+  wrapped: (year: number) =>
+    req<Wrapped>(
+      `/api/wrapped/${year}?offset=${new Date().getTimezoneOffset()}`,
+    ),
   title: (ref: string | number) => req<TitleDetail>(`/api/t/${ref}`),
   seasons: (ref: string | number) =>
     req<{ seasons: SeasonData[] }>(`/api/t/${ref}/seasons`),
