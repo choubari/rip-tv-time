@@ -9,6 +9,8 @@ import type {
 import { TMDB_IMG } from "../../../shared/types";
 import type { Wrapped } from "../../../shared/wrapped";
 import { api } from "../lib/api";
+import { localDate } from "../lib/date";
+import type { Memory } from "../../../shared/memories";
 import { RelinkHint, RelinkControls } from "../components/RelinkForm";
 import { PosterRow } from "../components/Poster";
 import { StarIcon } from "../components/icons";
@@ -136,6 +138,7 @@ export function Profile({
         <Stat num={stats?.movies} label="Movies saved" />
       </div>
 
+      <OnThisDay />
       <WrappedBanner />
 
       {shows.length > 0 && (
@@ -241,6 +244,45 @@ export function Profile({
         </div>
       )}
     </>
+  );
+}
+
+// What you were watching on this date in earlier years.
+function OnThisDay() {
+  const [items, setItems] = useState<Memory[]>([]);
+  useEffect(() => {
+    api
+      .memories(localDate())
+      .then(setItems)
+      .catch(() => {});
+  }, []);
+  if (items.length === 0) return null;
+
+  return (
+    <section className="agenda">
+      <h2>On this day</h2>
+      {items.slice(0, 5).map((m) => (
+        <Link
+          key={`${m.ref}-${m.yearsAgo}`}
+          to={`/${m.kind}/${m.ref}`}
+          className="agenda-row"
+        >
+          {m.poster_path ? (
+            <img src={TMDB_IMG(m.poster_path, "w185")} alt="" />
+          ) : (
+            <div className="agenda-noart" />
+          )}
+          <div>
+            <strong>{m.name}</strong>
+            <span className="muted">
+              {m.yearsAgo === 1 ? "1 year ago" : `${m.yearsAgo} years ago`}
+              {m.kind === "show" &&
+                ` · ${m.count} episode${m.count > 1 ? "s" : ""}`}
+            </span>
+          </div>
+        </Link>
+      ))}
+    </section>
   );
 }
 
