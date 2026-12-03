@@ -324,7 +324,9 @@ export function parseExport(files: FileMap): ParsedImport {
         if (!ex) {
           byEp.set(k, { ...e, plays: 1 });
         } else {
-          ex.plays = (ex.plays ?? 1) + 1;
+          // Episode 0 means the export lost the number: those rows are different
+          // episodes, not rewatches of one.
+          if (e.episode > 0) ex.plays = (ex.plays ?? 1) + 1;
           if (e.watched_at && (!ex.watched_at || e.watched_at > ex.watched_at))
             ex.watched_at = e.watched_at;
         }
