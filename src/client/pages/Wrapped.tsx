@@ -19,6 +19,8 @@ const day = (iso: string) =>
 const plural = (n: number, word: string) =>
   `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 const hours = (mins: number) => Math.round(mins / 60);
+const duration = (mins: number) =>
+  mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
 
 export function WrappedPage() {
   const nav = useNavigate();
@@ -126,15 +128,59 @@ function Cards({ d }: { d: Wrapped }) {
         </Card>
       )}
 
-      {d.movieList.length > 0 && (
-        <Card tone="d" kicker={plural(d.movies, "movie")}>
-          <div className="wrapped-grid">
-            {d.movieList.slice(-9).map((t) => (
-              <Poster key={t.ref} t={t} />
-            ))}
-          </div>
+      <Card tone="d" kicker="By the numbers">
+        <dl className="wrapped-numbers">
+          {[
+            ["Shows watched", d.shows.length],
+            ["New this year", d.newShows.length],
+            ["Episodes", d.episodes],
+            ["Movies", d.movies],
+            ["Hours of TV", hours(d.tvMinutes)],
+            ["Hours of movies", hours(d.movieMinutes)],
+            ["Days watched", d.activeDays],
+            ["Minutes per watch day", Math.round(d.minutes / d.activeDays)],
+          ].map(([label, n]) => (
+            <div key={label}>
+              <dd>{n.toLocaleString()}</dd>
+              <dt>{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      {d.shows.length > 0 && (
+        <Card tone="c" kicker="Every show you watched">
+          <TitleList
+            items={d.shows}
+            detail={(t) =>
+              `${plural(t.count, "episode")} · ${duration(t.minutes)}`
+            }
+          />
         </Card>
       )}
+
+      {d.movieList.length > 0 && (
+        <Card tone="d" kicker="Every movie you watched">
+          <TitleList items={d.movieList} detail={(t) => duration(t.minutes)} />
+        </Card>
+      )}
+
+      <Card tone="a" kicker="Through the week">
+        <h2>{WEEKDAYS[favDay]}s were your day</h2>
+        <ul className="wrapped-genres">
+          {WEEKDAYS.map((name, i) => (
+            <li key={name}>
+              <span>{name}</span>
+              <small>{d.weekdays[i]}</small>
+              <i
+                style={{
+                  width: `${(d.weekdays[i] / d.weekdays[favDay]) * 100}%`,
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       {d.topGenres.length > 0 && (
         <Card tone="a" kicker="Your taste">
@@ -189,6 +235,26 @@ function Cards({ d }: { d: Wrapped }) {
         </button>
       </Card>
     </>
+  );
+}
+
+function TitleList({
+  items,
+  detail,
+}: {
+  items: WrappedTitle[];
+  detail: (t: WrappedTitle) => string;
+}) {
+  return (
+    <ul className="wrapped-list">
+      {items.map((t) => (
+        <li key={t.ref}>
+          <Poster t={t} />
+          <span>{t.name}</span>
+          <small>{detail(t)}</small>
+        </li>
+      ))}
+    </ul>
   );
 }
 
