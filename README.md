@@ -95,9 +95,10 @@ npm run dev                      # http://localhost:5173
 
 > No TMDB key? Everything still works — titles just show as text placeholders.
 
-> **Upgrading a local checkout?** `npm run db:migrate:local` is additive
-> (`CREATE TABLE IF NOT EXISTS` + safe `ALTER`s), so it never deletes your data.
-> Use `npm run db:reset:local` only for a clean slate.
+> **Upgrading a local checkout?** `npm run db:migrate:local` applies only the
+> migrations you haven't run yet. If it fails with `duplicate column name`, your
+> local database predates migrations: run `npm run db:reset:local` (this deletes
+> local data, so re-import afterwards).
 
 ## How statuses work
 
@@ -118,10 +119,15 @@ others are automatic.
 
 ## Deploy to Cloudflare (free)
 
+`npm run deploy` builds, applies pending D1 migrations, then deploys. If you use
+Cloudflare Workers Builds (deploy on `git push`), set the **deploy command** to
+`npm run deploy:ci` and give the build's API token the **D1 Edit** permission.
+The default `npx wrangler deploy` does not run migrations.
+
 ```bash
 npx wrangler login
 npx wrangler d1 create rip_tv_time          # paste the database_id into wrangler.jsonc
-npm run db:migrate:remote                    # create tables in prod
+npm run db:migrate:remote                    # apply migrations to prod
 
 # Secrets (set what you need):
 printf 'KEY' | npx wrangler secret put TMDB_API_KEY    # posters + search (required for art)
@@ -217,7 +223,7 @@ npm run db:migrate:remote# same for prod
 shared/        types + pure export parser (unit-testable)
 src/worker/    Hono API: auth, import, TMDB/TVDB, D1 store, rate limiting
 src/client/    React PWA (pages + components)
-schema.sql     D1 schema
+migrations/    D1 schema, one numbered SQL file per change
 ```
 
 ## Re-skin
