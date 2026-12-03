@@ -13,6 +13,7 @@ const PROFILE_PAGES = /^\/(profile|all|favorites|list|import|wrapped)(\/|$)/;
 
 function tabFor(path: string): string | null {
   if (PROFILE_PAGES.test(path)) return "/profile";
+  if (path === "/upcoming") return "/";
   return tabs.some((t) => t.to === path) ? path : null;
 }
 
