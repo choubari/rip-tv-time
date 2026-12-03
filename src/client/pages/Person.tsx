@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { TMDB_IMG } from "../../../shared/types";
 import type { PersonDetail, PersonCredit } from "../../worker/tmdb";
 import { api } from "../lib/api";
+import { useBack } from "../lib/navigation";
 import { Loading } from "../components/Loading";
 
 export function Person() {
@@ -11,6 +12,7 @@ export function Person() {
   const [notFound, setNotFound] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
   const nav = useNavigate();
+  const back = useBack();
 
   useEffect(() => {
     setP(null);
@@ -38,7 +40,7 @@ export function Person() {
     return (
       <>
         <div className="topbar">
-          <button onClick={() => nav(-1)} style={backBtn}>
+          <button onClick={back} style={backBtn}>
             ‹
           </button>
           <h1 style={{ fontSize: 18 }}>Not found</h1>
@@ -51,7 +53,7 @@ export function Person() {
   return (
     <>
       <div className="topbar">
-        <button onClick={() => nav(-1)} style={backBtn}>
+        <button onClick={back} style={backBtn}>
           ‹
         </button>
         <h1 style={{ fontSize: 18 }}>{p.name}</h1>

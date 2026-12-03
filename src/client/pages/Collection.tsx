@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import type { LibraryItem } from "../../../shared/types";
 import { api } from "../lib/api";
+import { useBack } from "../lib/navigation";
 import { PosterGrid } from "../components/Poster";
 import { Loading } from "../components/Loading";
 
@@ -10,7 +11,7 @@ export function Collection({ mode }: { mode: "list" | "favorites" | "all" }) {
   const { id = "", kind = "" } = useParams();
   const [title, setTitle] = useState("");
   const [items, setItems] = useState<LibraryItem[] | null>(null);
-  const nav = useNavigate();
+  const back = useBack("/profile");
 
   useEffect(() => {
     const label = kind === "movie" ? "Movies" : "Shows";
@@ -43,7 +44,7 @@ export function Collection({ mode }: { mode: "list" | "favorites" | "all" }) {
     <>
       <div className="topbar">
         <button
-          onClick={() => nav(-1)}
+          onClick={back}
           style={{
             background: "none",
             border: "none",

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import type { UserProfile } from "../../shared/types";
 import { api, AuthError } from "./lib/api";
+import { useScrollRestoration } from "./lib/navigation";
 import { BottomNav } from "./components/BottomNav";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { Toaster } from "./components/Toaster";
@@ -18,8 +19,6 @@ import { WrappedPage } from "./pages/Wrapped";
 export default function App() {
   const [user, setUser] = useState<UserProfile | null | undefined>(undefined); // undefined = loading
 
-  const location = useLocation();
-
   useEffect(() => {
     api
       .me()
@@ -27,10 +26,7 @@ export default function App() {
       .catch(() => setUser(null));
   }, []);
 
-  // Reset scroll to top whenever the route changes (grids/detail should open at top).
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
+  useScrollRestoration();
 
   // Background poster resolver: keeps fetching missing posters while ANY tab is
   // open, regardless of which page you're on — so leaving the Import screen no

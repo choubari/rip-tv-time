@@ -10,6 +10,7 @@ import type { Status } from "../../../shared/types";
 import { STATUS_LABEL, TMDB_IMG } from "../../../shared/types";
 import type { SeasonData } from "../../worker/tmdb";
 import { api, type TitleDetail } from "../lib/api";
+import { useBack } from "../lib/navigation";
 import { StarIcon, CheckIcon, MoreIcon } from "../components/icons";
 import { toast } from "../lib/toast";
 import { Loading } from "../components/Loading";
@@ -43,6 +44,9 @@ export function Detail() {
     );
   const nav = useNavigate();
   const location = useLocation();
+  const back = useBack(
+    location.pathname.startsWith("/movie") ? "/movies" : "/",
+  );
   const id = t?.id ?? "";
 
   // The open episode sheet lives in the URL (?ep=season:episode), so the
@@ -200,7 +204,7 @@ export function Detail() {
       <>
         <div className="topbar">
           <button
-            onClick={() => nav(-1)}
+            onClick={back}
             style={{
               background: "none",
               border: "none",
@@ -353,7 +357,7 @@ export function Detail() {
           />
         )}
         <div className="overlay" />
-        <button onClick={() => nav(-1)} style={backBtn}>
+        <button onClick={back} style={backBtn}>
           ‹
         </button>
       </div>
