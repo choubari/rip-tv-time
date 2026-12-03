@@ -5,6 +5,7 @@ import type {
   UserProfile,
   Upcoming,
 } from "../../../shared/types";
+import type { Memory } from "../../../shared/memories";
 import type { Wrapped } from "../../../shared/wrapped";
 import type { SearchResult, SeasonData, PersonDetail } from "../../worker/tmdb";
 import { toast } from "./toast";
@@ -130,6 +131,10 @@ export const api = {
   upcoming: (today: string) =>
     req<{ items: Upcoming[]; refreshed: number; pending: number }>(
       `/api/upcoming?today=${today}`,
+    ),
+  memories: (today: string) =>
+    req<Memory[]>(
+      `/api/memories?today=${today}&offset=${new Date().getTimezoneOffset()}`,
     ),
   lists: () => req<ListSummary[]>("/api/lists"),
   addToList: (ref: number, list: string) =>
