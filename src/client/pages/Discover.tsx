@@ -14,11 +14,33 @@ export function Discover() {
     status: string | null;
     watched: number;
     total_episodes: number | null;
+    because?: string;
   };
   const [results, setResults] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState<number | null>(null);
   const nav = useNavigate();
+  const [ideas, setIdeas] = useState<Row[]>([]);
+  // With nothing searched yet, show suggestions instead of an empty page.
+  const searched = !!sp.get("q") && !!q.trim();
+  const shown = searched ? results : ideas;
+
+  useEffect(() => {
+    api
+      .suggestions()
+      .then((list) =>
+        setIdeas(
+          list.map((r) => ({
+            ...r,
+            tracked_ref: null,
+            status: null,
+            watched: 0,
+            total_episodes: null,
+          })),
+        ),
+      )
+      .catch(() => {});
+  }, []);
 
   async function search(query: string) {
     const term = query.trim();
@@ -78,7 +100,14 @@ export function Discover() {
           className="input"
           placeholder="Search shows & movies…"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            // Clearing the box brings the suggestions back.
+            if (!e.target.value) {
+              setResults([]);
+              setSp({}, { replace: true });
+            }
+          }}
           autoFocus
         />
         <button className="btn" disabled={busy}>
@@ -86,8 +115,14 @@ export function Discover() {
         </button>
       </form>
 
+      {!searched && ideas.length > 0 && (
+        <div className="section-head static">
+          <h2>Suggested for you</h2>
+        </div>
+      )}
+
       <div className="grid">
-        {results.map((r) => (
+        {shown.map((r) => (
           <button
             className="poster"
             key={`${r.kind}-${r.tmdb_id}`}
@@ -144,18 +179,22 @@ export function Discover() {
             </div>
             <div className="title">{r.name}</div>
             <div className="sub">
-              {[
-                r.kind === "movie" ? "Movie" : "TV",
-                r.release_date?.slice(0, 4),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              {r.because
+                ? `Like ${r.because}`
+                : [
+                    r.kind === "movie" ? "Movie" : "TV",
+                    r.release_date?.slice(0, 4),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
             </div>
           </button>
         ))}
       </div>
-      {!busy && results.length === 0 && (
-        <div className="empty">Search to track a new show or movie.</div>
+      {!busy && shown.length === 0 && (
+        <div className="empty">
+          {searched ? "No results." : "Search to track a new show or movie."}
+        </div>
       )}
     </>
   );
