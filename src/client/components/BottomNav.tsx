@@ -8,11 +8,24 @@ const tabs = [
   { to: "/profile", label: "Profile", Icon: UserIcon },
 ];
 
-// Pages opened from Profile keep the Profile tab selected.
-const PROFILE_PAGES = /^\/(all|favorites|list|import|wrapped)(\/|$)/;
+// Pages opened from Profile belong to the Profile tab.
+const PROFILE_PAGES = /^\/(profile|all|favorites|list|import|wrapped)(\/|$)/;
+
+function tabFor(path: string): string | null {
+  if (PROFILE_PAGES.test(path)) return "/profile";
+  return tabs.some((t) => t.to === path) ? path : null;
+}
+
+// Title and person pages keep whichever tab you opened them from.
+let lastTab: string | null = null;
 
 export function BottomNav() {
-  const inProfile = PROFILE_PAGES.test(useLocation().pathname);
+  const { pathname } = useLocation();
+  const own = tabFor(pathname);
+  if (own) lastTab = own;
+  const active =
+    own ?? lastTab ?? (pathname.startsWith("/movie") ? "/movies" : "/");
+
   return (
     <nav className="bottomnav">
       {tabs.map(({ to, label, Icon, end }) => (
@@ -20,9 +33,13 @@ export function BottomNav() {
           key={to}
           to={to}
           end={end}
-          className={({ isActive }) =>
-            isActive || (to === "/profile" && inProfile) ? "active" : ""
-          }
+          className={() => (active === to ? "active" : "")}
+          // Tapping the tab you're on scrolls back to the top.
+          onClick={(e) => {
+            if (pathname !== to) return;
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
         >
           <Icon />
           {label}
