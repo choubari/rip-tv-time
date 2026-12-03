@@ -7,6 +7,8 @@ import type {
   TitleMeta,
 } from "../../shared/types";
 import { effectiveStatus } from "../../shared/types";
+import { buildWrapped } from "../../shared/wrapped";
+import type { Wrapped, WatchEvent } from "../../shared/wrapped";
 import {
   resolveMeta,
   fetchDetail,
@@ -957,4 +959,34 @@ export async function setEpisodePlays(
     )
       .bind(userId, titleId)
       .run();
+}
+
+/** Year in review. Counts each episode/movie once, on its latest watch date. */
+export async function getWrapped(
+  env: Env,
+  userId: string,
+  year: number,
+  offset: number,
+): Promise<Wrapped> {
+  const { results } = await env.DB.prepare(
+    `SELECT t.rowid AS ref, 'show' AS kind, t.name, t.poster_path, t.genres,
+            w.watched_at AS at, COALESCE(w.runtime, t.runtime, 40) AS minutes
+       FROM watched_episodes w JOIN titles t ON t.id = w.title_id
+      WHERE w.user_id = ?1 AND w.season > 0 AND w.watched = 1 AND w.watched_at IS NOT NULL
+     UNION ALL
+     SELECT t.rowid, 'movie', t.name, t.poster_path, t.genres,
+            l.last_watched_at, COALESCE(t.runtime, 100)
+       FROM library l JOIN titles t ON t.id = l.title_id
+      WHERE l.user_id = ?1 AND l.kind = 'movie' AND l.status = 'finished' AND l.last_watched_at IS NOT NULL`,
+  )
+    .bind(userId)
+    .all<Omit<WatchEvent, "genres"> & { genres: string | null }>();
+  return buildWrapped(
+    results.map((r) => ({
+      ...r,
+      genres: r.genres ? JSON.parse(r.genres) : [],
+    })),
+    year,
+    offset,
+  );
 }

@@ -13,6 +13,7 @@ import { Profile } from "./pages/Profile";
 import { Detail } from "./pages/Detail";
 import { Collection } from "./pages/Collection";
 import { Person } from "./pages/Person";
+import { WrappedPage } from "./pages/Wrapped";
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null | undefined>(undefined); // undefined = loading
@@ -102,6 +103,7 @@ export default function App() {
           path="/profile"
           element={<Profile user={user} onChange={refresh} />}
         />
+        <Route path="/wrapped/:year?" element={<WrappedPage />} />
         <Route path="/import" element={<ImportPage onDone={refresh} />} />
         <Route path="/show/:ref" element={<Detail />} />
         <Route path="/movie/:ref" element={<Detail />} />

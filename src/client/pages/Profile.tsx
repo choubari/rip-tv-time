@@ -7,6 +7,7 @@ import type {
   UserProfile,
 } from "../../../shared/types";
 import { TMDB_IMG } from "../../../shared/types";
+import type { Wrapped } from "../../../shared/wrapped";
 import { api } from "../lib/api";
 import { RelinkHint, RelinkControls } from "../components/RelinkForm";
 import { PosterRow } from "../components/Poster";
@@ -125,6 +126,8 @@ export function Profile({
         </div>
       </div>
 
+      <WrappedBanner />
+
       <div className="section-head static">
         <h2>Stats</h2>
       </div>
@@ -226,6 +229,39 @@ export function Profile({
         </button>
       </div>
     </>
+  );
+}
+
+// This year's headline numbers, linking to the full wrap.
+function WrappedBanner() {
+  const year = new Date().getFullYear();
+  const [d, setD] = useState<Wrapped | null>(null);
+  useEffect(() => {
+    api
+      .wrapped(year)
+      .then(setD)
+      .catch(() => {});
+  }, [year]);
+
+  return (
+    <Link to="/wrapped" className="wrapped-banner">
+      <strong>Your {year} wrapped</strong>
+      {d && d.episodes + d.movies > 0 && (
+        <div className="wrapped-banner-stats">
+          <span>
+            <b>{Math.round(d.minutes / 60).toLocaleString()}</b> hours
+          </span>
+          <span>
+            <b>{d.episodes.toLocaleString()}</b> episodes
+          </span>
+          <span>
+            <b>{d.movies.toLocaleString()}</b> movies
+          </span>
+        </div>
+      )}
+      {d?.topShows[0] && <span>Top show: {d.topShows[0].name}</span>}
+      <span>See your full year ›</span>
+    </Link>
   );
 }
 

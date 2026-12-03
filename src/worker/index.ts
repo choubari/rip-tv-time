@@ -24,6 +24,7 @@ import {
   getLibrary,
   getTitle,
   getStats,
+  getWrapped,
   addTitle,
   updateLibrary,
   untrackLibrary,
@@ -224,6 +225,13 @@ app.get("/api/library", requireAuth, async (c) => {
 app.get("/api/stats", requireAuth, async (c) =>
   c.json(await getStats(c.env, c.get("userId"))),
 );
+
+app.get("/api/wrapped/:year", requireAuth, async (c) => {
+  const year = Number(c.req.param("year"));
+  if (!Number.isInteger(year)) return c.json({ error: "bad year" }, 400);
+  const offset = Number(c.req.query("offset")) || 0;
+  return c.json(await getWrapped(c.env, c.get("userId"), year, offset));
+});
 
 app.get("/api/lists", requireAuth, async (c) =>
   c.json(await getLists(c.env, c.get("userId"))),
