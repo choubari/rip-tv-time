@@ -1348,3 +1348,43 @@ img {
   max-height: 65vh;
   overflow-y: auto;
 }
+
+/* Upcoming calendar */
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 22px;
+}
+.agenda {
+  padding: 0 16px;
+}
+.agenda h2 {
+  font-size: 13px;
+  margin: 18px 0 8px;
+  color: var(--primary);
+}
+.agenda-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.agenda-row img,
+.agenda-noart {
+  flex: none;
+  width: 44px;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--bg-elev-2);
+}
+.agenda-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.agenda-row span {
+  font-size: 13px;
+}

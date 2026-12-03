@@ -14,6 +14,7 @@ import { Profile } from "./pages/Profile";
 import { Detail } from "./pages/Detail";
 import { Collection } from "./pages/Collection";
 import { Person } from "./pages/Person";
+import { UpcomingPage } from "./pages/Upcoming";
 import { WrappedPage } from "./pages/Wrapped";
 
 export default function App() {
@@ -93,6 +94,7 @@ export default function App() {
     <div className="app">
       <Routes>
         <Route path="/" element={<Shows />} />
+        <Route path="/upcoming" element={<UpcomingPage />} />
         <Route path="/movies" element={<Movies />} />
         <Route path="/explore" element={<Discover />} />
         <Route
