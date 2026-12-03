@@ -169,6 +169,8 @@ export async function resolveMeta(
     imdb_id: string | null;
     name: string;
     watched?: number;
+    /** First-aired year according to TheTVDB, looked up only if needed. */
+    tvdbYear?: () => Promise<number | null>;
   },
 ): Promise<TmdbMeta | null> {
   const findKind = kind === "show" ? "tv_results" : "movie_results";
@@ -224,6 +226,14 @@ export async function resolveMeta(
     `/search/${kind === "show" ? "tv" : "movie"}`,
     { query: ids.name },
   );
+  // A name search can land on an unrelated show with the same title, so when
+  // TheTVDB knows when the exported show first aired, the years must agree.
+  const year = await ids.tvdbYear?.();
+  const yearOk = (m: TmdbMeta) =>
+    !year ||
+    !m.release_date ||
+    Math.abs(Number(m.release_date.slice(0, 4)) - year) <= 1;
+
   for (const r of (search?.results ?? []).slice(0, 5)) {
     if (
       !namesMatch(r.name ?? r.title ?? "", ids.name) &&
@@ -231,7 +241,8 @@ export async function resolveMeta(
     )
       continue;
     const detail = await fetchDetail(key, kind, r.id);
-    if (detail && nameOk(detail) && notWildlyOff(detail)) return detail;
+    if (detail && nameOk(detail) && notWildlyOff(detail) && yearOk(detail))
+      return detail;
   }
 
   // Nothing trustworthy: keep the export's own name, no poster/art.
