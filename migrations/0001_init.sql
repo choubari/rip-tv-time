@@ -1,7 +1,4 @@
--- rip tv time — D1 (SQLite) schema.
--- Apply locally:  npm run db:migrate:local
--- Apply to prod:  npm run db:migrate:remote
-
+-- Baseline schema. Every statement is IF NOT EXISTS, so it is a no-op on an existing database.
 -- App-wide settings (e.g. the TMDB API key entered by the admin).
 CREATE TABLE IF NOT EXISTS app_settings (
   key   TEXT PRIMARY KEY,
@@ -88,7 +85,6 @@ CREATE TABLE IF NOT EXISTS watched_episodes (
   season     INTEGER NOT NULL,
   episode    INTEGER NOT NULL,
   watched    INTEGER NOT NULL DEFAULT 1, -- 1 = watched, 0 = tracked but not watched
-  plays      INTEGER NOT NULL DEFAULT 1, -- number of times watched (rewatches); 0 when not watched
   watched_at TEXT,
   rating     REAL,
   runtime    INTEGER,               -- minutes (from GDPR export when available)
