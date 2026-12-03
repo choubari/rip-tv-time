@@ -23,6 +23,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // New-episode notifications.
+        importScripts: ["push-sw.js"],
       },
       manifest: {
         name: "rip tv time",
