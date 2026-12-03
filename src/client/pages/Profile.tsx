@@ -9,6 +9,7 @@ import type {
 import { TMDB_IMG } from "../../../shared/types";
 import type { Wrapped } from "../../../shared/wrapped";
 import { api } from "../lib/api";
+import { stopNotifications } from "../components/NotifyToggle";
 import { localDate } from "../lib/date";
 import type { Memory } from "../../../shared/memories";
 import { RelinkHint, RelinkControls } from "../components/RelinkForm";
@@ -59,6 +60,7 @@ export function Profile({
   }, []);
 
   async function logout() {
+    await stopNotifications().catch(() => {});
     await api.logout();
     onChange();
     nav("/");

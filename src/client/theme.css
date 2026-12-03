@@ -1388,3 +1388,14 @@ img {
 .agenda-row span {
   font-size: 13px;
 }
+
+.notify {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}

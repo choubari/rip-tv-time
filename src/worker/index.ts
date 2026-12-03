@@ -50,6 +50,7 @@ import {
   rateLimit,
 } from "./store";
 import type { Status } from "../../shared/types";
+import { vapidKeys, isPushEndpoint, notifyToday } from "./push";
 import { buildMemories, type MemoryRow } from "../../shared/memories";
 import { getUpcoming, refreshUpcoming } from "./upcoming";
 
@@ -294,6 +295,30 @@ app.get("/api/memories", requireAuth, async (c) => {
     .bind(c.get("userId"), shift, today.slice(5))
     .all<MemoryRow>();
   return c.json(buildMemories(results, today));
+});
+
+app.get("/api/push/key", requireAuth, async (c) =>
+  c.json({ key: (await vapidKeys(c.env)).publicKey }),
+);
+app.post("/api/push/subscribe", requireAuth, blockDemo, async (c) => {
+  const { endpoint } = await c.req.json<{ endpoint?: string }>();
+  if (!endpoint || !isPushEndpoint(endpoint))
+    return c.json({ error: "unsupported push service" }, 400);
+  await c.env.DB.prepare(
+    "INSERT INTO push_subscriptions (endpoint, user_id) VALUES (?, ?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id",
+  )
+    .bind(endpoint, c.get("userId"))
+    .run();
+  return c.json({ ok: true });
+});
+app.post("/api/push/unsubscribe", requireAuth, async (c) => {
+  const { endpoint } = await c.req.json<{ endpoint?: string }>();
+  await c.env.DB.prepare(
+    "DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?",
+  )
+    .bind(endpoint ?? "", c.get("userId"))
+    .run();
+  return c.json({ ok: true });
 });
 
 app.get("/api/lists", requireAuth, async (c) =>
@@ -622,6 +647,8 @@ export default {
   ) {
     ctx.waitUntil(
       (async () => {
+        // First, so the slower refreshes below can't starve it.
+        await notifyToday(env);
         await refreshUpcoming(env, null);
         await resolveBatch(env, 50);
         await refreshNewEpisodes(env, 100);
