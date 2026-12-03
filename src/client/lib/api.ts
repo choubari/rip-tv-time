@@ -118,6 +118,9 @@ export const api = {
       })[]
     >(`/api/search?q=${encodeURIComponent(q)}`),
 
+  suggestions: () =>
+    req<(SearchResult & { because: string })[]>("/api/suggestions"),
+
   lists: () => req<ListSummary[]>("/api/lists"),
   addToList: (ref: number, list: string) =>
     req<{ ok: boolean }>("/api/lists/add", json({ ref, list })),

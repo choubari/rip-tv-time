@@ -428,6 +428,26 @@ export async function search(
     .slice(0, 30);
 }
 
+/** TMDB's "if you liked this" list for one title. */
+export async function recommendations(
+  key: string | undefined,
+  kind: "show" | "movie",
+  tmdbId: number,
+): Promise<SearchResult[]> {
+  const d = await tmdb<any>(
+    key,
+    `/${kind === "show" ? "tv" : "movie"}/${tmdbId}/recommendations`,
+  );
+  return (d?.results ?? []).map((r: any) => ({
+    kind,
+    tmdb_id: r.id,
+    name: r.name ?? r.title,
+    poster_path: r.poster_path || null,
+    release_date: r.first_air_date ?? r.release_date ?? null,
+    overview: r.overview || null,
+  }));
+}
+
 export { fetchDetail };
 
 /** The most recently aired episode (season, number) for a show, per TMDB. */

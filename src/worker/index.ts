@@ -15,7 +15,14 @@ import {
 import type { Context, Next } from "hono";
 import { sendMagicLink, sendInvite } from "./email";
 import { parseZips } from "./import";
-import { search, fetchSeasons, fetchExtra, fetchPerson } from "./tmdb";
+import {
+  search,
+  fetchSeasons,
+  fetchExtra,
+  fetchPerson,
+  recommendations,
+} from "./tmdb";
+import { rankSuggestions } from "../../shared/suggest";
 import { fetchTvdbSeasons } from "./tvdb";
 import {
   seedImport,
@@ -385,6 +392,51 @@ app.get(
         };
       }),
     );
+  },
+);
+
+// Ideas for the empty search page, seeded by favorites and recent watches.
+app.get(
+  "/api/suggestions",
+  requireAuth,
+  rl((c) => `suggest:${c.get("userId")}`, 60, 60),
+  async (c) => {
+    const userId = c.get("userId");
+    // At most 6 shows + 3 movies: one TMDB call each.
+    const seeds = (
+      await Promise.all(
+        (
+          [
+            ["show", 6],
+            ["movie", 3],
+          ] as const
+        ).map(async ([kind, n]) => {
+          const { results } = await c.env.DB.prepare(
+            `SELECT t.name, t.tmdb_id, l.kind FROM library l JOIN titles t ON t.id = l.title_id
+             WHERE l.user_id = ? AND l.kind = ? AND t.tmdb_id > 0
+               AND (l.is_favorite = 1 OR l.last_watched_at IS NOT NULL) AND l.status <> 'stopped'
+             ORDER BY l.is_favorite DESC, datetime(l.last_watched_at) DESC LIMIT ?`,
+          )
+            .bind(userId, kind, n)
+            .all<{ name: string; tmdb_id: number; kind: "show" | "movie" }>();
+          return results;
+        }),
+      )
+    ).flat();
+    const key = await tmdbKey(c.env);
+    const found = await Promise.all(
+      seeds.map(async (s) => ({
+        name: s.name,
+        results: await recommendations(key, s.kind, s.tmdb_id),
+      })),
+    );
+    const { results: mine } = await c.env.DB.prepare(
+      "SELECT t.kind, t.tmdb_id FROM library l JOIN titles t ON t.id = l.title_id WHERE l.user_id = ? AND t.tmdb_id > 0",
+    )
+      .bind(userId)
+      .all<{ kind: string; tmdb_id: number }>();
+    const tracked = new Set(mine.map((m) => `${m.kind}:${m.tmdb_id}`));
+    return c.json(rankSuggestions(found, tracked));
   },
 );
 
