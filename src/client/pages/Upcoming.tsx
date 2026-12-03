@@ -4,6 +4,7 @@ import { TMDB_IMG, type Upcoming } from "../../../shared/types";
 import { api } from "../lib/api";
 import { localDate } from "../lib/date";
 import { useBack } from "../lib/navigation";
+import { NotifyToggle } from "../components/NotifyToggle";
 import { Loading } from "../components/Loading";
 
 function dayLabel(date: string) {
@@ -57,6 +58,7 @@ export function UpcomingPage() {
         <div className="spacer" />
         {checking && <span className="muted">Checking…</span>}
       </div>
+      <NotifyToggle />
       {!items ? (
         <Loading />
       ) : items.length === 0 ? (

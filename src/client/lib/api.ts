@@ -136,6 +136,11 @@ export const api = {
     req<Memory[]>(
       `/api/memories?today=${today}&offset=${new Date().getTimezoneOffset()}`,
     ),
+  pushKey: () => req<{ key: string }>("/api/push/key"),
+  subscribePush: (endpoint: string) =>
+    req("/api/push/subscribe", json({ endpoint })),
+  unsubscribePush: (endpoint: string) =>
+    req("/api/push/unsubscribe", json({ endpoint })),
   lists: () => req<ListSummary[]>("/api/lists"),
   addToList: (ref: number, list: string) =>
     req<{ ok: boolean }>("/api/lists/add", json({ ref, list })),
