@@ -456,6 +456,42 @@ export function Detail() {
               )}
             </div>
           )}
+          {extra && (
+            <div style={{ margin: "16px 0" }}>
+              <h2 style={{ fontSize: 15, marginBottom: 8 }}>Where to stream</h2>
+              {extra.streaming.length > 0 ? (
+                <>
+                  <div className="providers">
+                    {extra.streaming.map((p) => (
+                      <a
+                        key={p.name}
+                        className="provider"
+                        href={extra.streaming_link ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {p.logo_path && (
+                          <img
+                            src={TMDB_IMG(p.logo_path, "w185")}
+                            alt=""
+                            loading="lazy"
+                          />
+                        )}
+                        {p.name}
+                      </a>
+                    ))}
+                  </div>
+                  <p className="muted" style={{ fontSize: 11 }}>
+                    Availability in {extra.country}, from JustWatch.
+                  </p>
+                </>
+              ) : (
+                <p className="muted" style={{ fontSize: 13 }}>
+                  No streaming service listed in {extra.country}.
+                </p>
+              )}
+            </div>
+          )}
           {extra && extra.cast.length > 0 && (
             <div style={{ margin: "16px 0" }}>
               <h2 style={{ fontSize: 15, marginBottom: 8 }}>Cast</h2>

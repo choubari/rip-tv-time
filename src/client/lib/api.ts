@@ -106,6 +106,9 @@ export const api = {
       imdb_id: string | null;
       tmdb_rating: number | null;
       tmdb_votes: number | null;
+      streaming: { name: string; logo_path: string | null }[];
+      streaming_link: string | null;
+      country: string;
     }>(`/api/t/${ref}/extra`),
   person: (id: string | number) => req<PersonDetail>(`/api/person/${id}`),
   search: (q: string) =>
