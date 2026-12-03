@@ -468,6 +468,36 @@ export async function recommendations(
   }));
 }
 
+/**
+ * The rest of the season that has an episode still to air. Empty when nothing
+ * is scheduled, null when TMDB couldn't be reached.
+ */
+export async function upcomingEpisodes(
+  key: string | undefined,
+  tmdbId: number,
+): Promise<
+  | { season: number; episode: number; name: string | null; air_date: string }[]
+  | null
+> {
+  const show = await tmdb<any>(key, `/tv/${tmdbId}`);
+  if (!show) return null;
+  const next = show.next_episode_to_air;
+  if (!next) return [];
+  const season = await tmdb<any>(
+    key,
+    `/tv/${tmdbId}/season/${next.season_number}`,
+  );
+  if (!season) return null;
+  return (season.episodes ?? [])
+    .filter((e: any) => e.air_date && e.episode_number >= next.episode_number)
+    .map((e: any) => ({
+      season: next.season_number as number,
+      episode: e.episode_number as number,
+      name: (e.name ?? null) as string | null,
+      air_date: e.air_date as string,
+    }));
+}
+
 export { fetchDetail };
 
 /** The most recently aired episode (season, number) for a show, per TMDB. */
