@@ -5,6 +5,7 @@ import type { Wrapped, WrappedTitle } from "../../../shared/wrapped";
 import { api } from "../lib/api";
 import { toast } from "../lib/toast";
 import { Loading } from "../components/Loading";
+import { SwipeDeck } from "../components/SwipeDeck";
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const WEEKDAYS =
@@ -62,7 +63,7 @@ export function WrappedPage() {
       {data.episodes + data.movies === 0 ? (
         <p className="wrapped-empty">Nothing watched in {year} yet.</p>
       ) : (
-        <Cards d={data} />
+        <Cards key={year} d={data} />
       )}
     </div>
   );
@@ -94,7 +95,7 @@ function Cards({ d }: { d: Wrapped }) {
   }
 
   return (
-    <>
+    <SwipeDeck>
       <Card tone="a" kicker={`Your ${d.year}`}>
         <div className="wrapped-big">{hours(d.minutes).toLocaleString()}</div>
         <h2>{hours(d.minutes) === 1 ? "hour" : "hours"} on screen</h2>
@@ -234,7 +235,7 @@ function Cards({ d }: { d: Wrapped }) {
           Share my year
         </button>
       </Card>
-    </>
+    </SwipeDeck>
   );
 }
 
