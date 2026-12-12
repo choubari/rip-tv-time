@@ -57,6 +57,8 @@ export function effectiveStatus(item: {
   episodes_watched?: number;
   total_episodes?: number | null;
   last_watched_at?: string | null;
+  added_at?: string | null;
+  release_date?: string | null; // a show's first air date
 }): Status {
   const watched = item.episodes_watched ?? 0;
   // "Haven't started" only holds while nothing is watched: once an episode is
@@ -66,7 +68,34 @@ export function effectiveStatus(item: {
     item.status === "watching" ||
     (item.status === "not_started" && watched > 0);
   if (!inProgress) return item.status;
-  if (watched === 0) return "not_started";
+  if (watched === 0) {
+    // A show you follow ("watching" base status, e.g. tracked before it premiered)
+    // is being watched as soon as its first episode has aired, even if nothing is
+    // ticked yet, like TV Time. Future episodes never count, so an
+    // unpremiered show stays "Haven't started" (it lives under Upcoming). The window
+    // runs from the latest of added/premiere.
+    const premiered =
+      item.kind === "show" &&
+      item.status === "watching" &&
+      !!item.release_date &&
+      item.release_date <= new Date().toISOString().slice(0, 10);
+    if (!premiered) return "not_started";
+    const since = Math.max(
+      item.added_at
+        ? Date.parse(
+            /[zZ]|[+-]\d\d:?\d\d$/.test(item.added_at)
+              ? item.added_at
+              : item.added_at.replace(" ", "T") + "Z",
+          ) || 0
+        : 0,
+      Date.parse(item.release_date!) || 0,
+    );
+    // Never started is never "paused": after the window it falls back to
+    // "Haven't started" rather than "Haven't watched for a while".
+    return Date.now() - since < RECENT_DAYS * 86400_000
+      ? "watching"
+      : "not_started";
+  }
   const total = item.total_episodes ?? 0;
   // All episodes watched → finished (totals now come from the export, so this is
   // reliable). Marking every episode moves a show into Finished.
