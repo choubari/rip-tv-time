@@ -576,12 +576,14 @@ app.post("/api/library", requireAuth, blockDemo, async (c) => {
 });
 
 app.patch("/api/library/:id", requireAuth, blockDemo, async (c) => {
-  await updateLibrary(
-    c.env,
-    c.get("userId"),
-    c.req.param("id")!,
-    await c.req.json(),
-  );
+  const patch = await c.req.json();
+  await updateLibrary(c.env, c.get("userId"), c.req.param("id")!, patch);
+  // A newly tracked show has no schedule yet; fetch it now (not at the next
+  // cron) so its section on the home page is right straight away.
+  if (patch?.status !== undefined)
+    c.executionCtx.waitUntil(
+      refreshUpcoming(c.env, c.get("userId")).catch(() => undefined),
+    );
   return c.json({ ok: true });
 });
 

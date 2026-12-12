@@ -468,34 +468,90 @@ export async function recommendations(
   }));
 }
 
+export interface ShowSchedule {
+  /** Episodes still to air in the season TMDB lists next. */
+  upcoming: {
+    season: number;
+    episode: number;
+    name: string | null;
+    air_date: string;
+  }[];
+  /** Regular (non-special) episodes aired so far; null when TMDB can't say. */
+  aired_episodes: number | null;
+  /** Air date of the first episode of the first regular season. */
+  first_season_start: string | null;
+  /** Air date of that season's last episode; null while any episode is undated. */
+  first_season_end: string | null;
+}
+
 /**
- * The rest of the season that has an episode still to air. Empty when nothing
- * is scheduled, null when TMDB couldn't be reached.
+ * What the library needs to know about a show's schedule. Null when TMDB couldn't
+ * be reached, so the caller keeps what it has and retries later.
  */
-export async function upcomingEpisodes(
+export async function showSchedule(
   key: string | undefined,
   tmdbId: number,
-): Promise<
-  | { season: number; episode: number; name: string | null; air_date: string }[]
-  | null
-> {
+): Promise<ShowSchedule | null> {
   const show = await tmdb<any>(key, `/tv/${tmdbId}`);
   if (!show) return null;
+
+  const seasons: { season_number: number; episode_count: number }[] = (
+    show.seasons ?? []
+  ).filter((s: any) => s.season_number > 0);
+
+  // Aired count: every season before the one in progress is complete, plus the
+  // episodes of that season up to the last one aired.
+  const last = show.last_episode_to_air;
+  const aired_episodes =
+    last && last.season_number > 0
+      ? seasons
+          .filter((s) => s.season_number < last.season_number)
+          .reduce((n, s) => n + (s.episode_count ?? 0), 0) +
+        (last.episode_number ?? 0)
+      : null;
+
   const next = show.next_episode_to_air;
-  if (!next) return [];
-  const season = await tmdb<any>(
-    key,
-    `/tv/${tmdbId}/season/${next.season_number}`,
-  );
-  if (!season) return null;
-  return (season.episodes ?? [])
-    .filter((e: any) => e.air_date && e.episode_number >= next.episode_number)
-    .map((e: any) => ({
-      season: next.season_number as number,
-      episode: e.episode_number as number,
-      name: (e.name ?? null) as string | null,
-      air_date: e.air_date as string,
-    }));
+  const firstNumber = seasons.length
+    ? Math.min(...seasons.map((s) => s.season_number))
+    : null;
+  const seasonCache = new Map<number, any>();
+  const season = async (n: number) => {
+    if (!seasonCache.has(n))
+      seasonCache.set(n, await tmdb<any>(key, `/tv/${tmdbId}/season/${n}`));
+    return seasonCache.get(n);
+  };
+
+  let upcoming: ShowSchedule["upcoming"] = [];
+  if (next) {
+    const d = await season(next.season_number);
+    if (!d) return null;
+    upcoming = (d.episodes ?? [])
+      .filter((e: any) => e.air_date && e.episode_number >= next.episode_number)
+      .map((e: any) => ({
+        season: next.season_number as number,
+        episode: e.episode_number as number,
+        name: (e.name ?? null) as string | null,
+        air_date: e.air_date as string,
+      }));
+  }
+
+  let first_season_start: string | null = null;
+  let first_season_end: string | null = null;
+  if (firstNumber !== null) {
+    const d = await season(firstNumber);
+    if (!d) return null;
+    const dates: (string | null)[] = (d.episodes ?? []).map(
+      (e: any) => e.air_date || null,
+    );
+    const dated = dates.filter((x): x is string => !!x).sort();
+    first_season_start = dated[0] ?? null;
+    first_season_end =
+      dates.length > 0 && dated.length === dates.length
+        ? dated[dated.length - 1]
+        : null;
+  }
+
+  return { upcoming, aired_episodes, first_season_start, first_season_end };
 }
 
 export { fetchDetail };
