@@ -13,7 +13,7 @@ export type Status =
   | "stopped"; // stopped watching
 
 // Recent-activity window separating "watching" from "paused".
-export const RECENT_DAYS = 90;
+export const RECENT_DAYS = 60;
 
 // Statuses shown in the Shows/Movies tabs, in order. "finished" is intentionally
 // excluded — finished titles live in the Profile archive instead.
@@ -57,28 +57,28 @@ export function effectiveStatus(item: {
   episodes_watched?: number;
   total_episodes?: number | null;
   last_watched_at?: string | null;
-  release_date?: string | null; // a show's first air date
-  has_upcoming?: boolean; // the show still has an episode airing today or later
+  aired_episodes?: number | null; // regular episodes aired so far
+  first_season_start?: string | null; // first episode of the first season airs
+  first_season_end?: string | null; // its last episode airs (null = not all dated)
 }): Status {
   const watched = item.episodes_watched ?? 0;
-  // A followed show with nothing watched is being watched while it is on air: it
-  // has premiered and still has an episode dated today or later. This holds
-  // whatever base status the row was created with ("watching" from the Track
-  // button, "not_started" from other paths). Once its last episode has aired and
-  // you never started it, it is simply "Haven't started" (never "paused", which
-  // is for shows you watched at least once). Unpremiered shows stay "Haven't
-  // started" and live under Upcoming.
+
+  // A show you follow but never started is "Watching" only while its first
+  // season is on air: it has begun and its last episode is still to come. Later
+  // seasons never count; once the first season is out it is "Haven't started".
   if (
     watched === 0 &&
     item.kind === "show" &&
     (item.status === "watching" || item.status === "not_started")
   ) {
-    const airing =
-      !!item.release_date &&
-      item.release_date <= new Date().toISOString().slice(0, 10) &&
-      !!item.has_upcoming;
-    return airing ? "watching" : "not_started";
+    const today = new Date().toISOString().slice(0, 10);
+    const onAir =
+      !!item.first_season_start &&
+      item.first_season_start <= today &&
+      (!item.first_season_end || item.first_season_end > today);
+    return onAir ? "watching" : "not_started";
   }
+
   // "Haven't started" only holds while nothing is watched: once an episode is
   // ticked the show is in progress, even if the stored base status still reads
   // not_started (rows written before toggleEpisode promoted it).
@@ -86,11 +86,13 @@ export function effectiveStatus(item: {
     item.status === "watching" ||
     (item.status === "not_started" && watched > 0);
   if (!inProgress) return item.status;
-  if (watched === 0) return "not_started"; // movies
+  if (watched === 0) return "not_started";
   const total = item.total_episodes ?? 0;
-  // All episodes watched → finished (totals now come from the export, so this is
-  // reliable). Marking every episode moves a show into Finished.
-  if (total > 0 && watched >= total) return "finished";
+  const aired = item.aired_episodes ?? 0;
+  // Everything watched → finished: either every episode that has aired, or the
+  // whole show. A caught-up show comes back as soon as a new episode airs.
+  if ((aired > 0 && watched >= aired) || (total > 0 && watched >= total))
+    return "finished";
   const last = item.last_watched_at ? Date.parse(item.last_watched_at) : 0;
   const recent = last > 0 && Date.now() - last < RECENT_DAYS * 86400_000;
   return recent ? "watching" : "paused";

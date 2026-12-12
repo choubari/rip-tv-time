@@ -1,10 +1,10 @@
 import type { Env } from "./types";
-import { upcomingEpisodes } from "./tmdb";
+import { showSchedule } from "./tmdb";
 import { tmdbKey } from "./store";
 import type { Upcoming } from "../../shared/types";
 
 const STALE_AFTER = 12 * 60 * 60; // seconds
-const BATCH = 10; // stays within the per-request subrequest limit
+const BATCH = 8; // stays within the per-request subrequest limit (up to 3 TMDB calls per show)
 
 // Followed shows whose schedule hasn't been checked recently.
 const STALE = `FROM titles t
@@ -28,11 +28,20 @@ export async function refreshUpcoming(env: Env, userId: string | null) {
   let refreshed = 0;
   await Promise.all(
     results.map(async (show) => {
-      const episodes = await upcomingEpisodes(key, show.tmdb_id);
+      const schedule = await showSchedule(key, show.tmdb_id);
       // On a failed lookup keep what we have and try again later.
-      if (!episodes) return;
+      if (!schedule) return;
+      const { upcoming: episodes } = schedule;
       refreshed++;
       await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE titles SET aired_episodes = ?, first_season_start = ?, first_season_end = ? WHERE id = ?",
+        ).bind(
+          schedule.aired_episodes,
+          schedule.first_season_start,
+          schedule.first_season_end,
+          show.id,
+        ),
         env.DB.prepare("DELETE FROM upcoming_episodes WHERE title_id = ?").bind(
           show.id,
         ),
