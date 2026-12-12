@@ -61,6 +61,24 @@ export function effectiveStatus(item: {
   has_upcoming?: boolean; // the show still has an episode airing today or later
 }): Status {
   const watched = item.episodes_watched ?? 0;
+  // A followed show with nothing watched is being watched while it is on air: it
+  // has premiered and still has an episode dated today or later. This holds
+  // whatever base status the row was created with ("watching" from the Track
+  // button, "not_started" from other paths). Once its last episode has aired and
+  // you never started it, it is simply "Haven't started" (never "paused", which
+  // is for shows you watched at least once). Unpremiered shows stay "Haven't
+  // started" and live under Upcoming.
+  if (
+    watched === 0 &&
+    item.kind === "show" &&
+    (item.status === "watching" || item.status === "not_started")
+  ) {
+    const airing =
+      !!item.release_date &&
+      item.release_date <= new Date().toISOString().slice(0, 10) &&
+      !!item.has_upcoming;
+    return airing ? "watching" : "not_started";
+  }
   // "Haven't started" only holds while nothing is watched: once an episode is
   // ticked the show is in progress, even if the stored base status still reads
   // not_started (rows written before toggleEpisode promoted it).
@@ -68,21 +86,7 @@ export function effectiveStatus(item: {
     item.status === "watching" ||
     (item.status === "not_started" && watched > 0);
   if (!inProgress) return item.status;
-  if (watched === 0) {
-    // A show you follow ("watching" base status, e.g. tracked before it premiered)
-    // is being watched while it is on air: it has premiered and still has an
-    // episode dated today or later. Once its last episode has aired and you never
-    // started it, it is simply "Haven't started" (never "paused", which is for
-    // shows you watched at least once). Unpremiered shows stay "Haven't started"
-    // and live under Upcoming.
-    const airing =
-      item.kind === "show" &&
-      item.status === "watching" &&
-      !!item.release_date &&
-      item.release_date <= new Date().toISOString().slice(0, 10) &&
-      !!item.has_upcoming;
-    return airing ? "watching" : "not_started";
-  }
+  if (watched === 0) return "not_started"; // movies
   const total = item.total_episodes ?? 0;
   // All episodes watched → finished (totals now come from the export, so this is
   // reliable). Marking every episode moves a show into Finished.
