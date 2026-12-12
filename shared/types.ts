@@ -57,8 +57,8 @@ export function effectiveStatus(item: {
   episodes_watched?: number;
   total_episodes?: number | null;
   last_watched_at?: string | null;
-  added_at?: string | null;
   release_date?: string | null; // a show's first air date
+  has_upcoming?: boolean; // the show still has an episode airing today or later
 }): Status {
   const watched = item.episodes_watched ?? 0;
   // "Haven't started" only holds while nothing is watched: once an episode is
@@ -70,31 +70,18 @@ export function effectiveStatus(item: {
   if (!inProgress) return item.status;
   if (watched === 0) {
     // A show you follow ("watching" base status, e.g. tracked before it premiered)
-    // is being watched as soon as its first episode has aired, even if nothing is
-    // ticked yet, like TV Time. Future episodes never count, so an
-    // unpremiered show stays "Haven't started" (it lives under Upcoming). The window
-    // runs from the latest of added/premiere.
-    const premiered =
+    // is being watched while it is on air: it has premiered and still has an
+    // episode dated today or later. Once its last episode has aired and you never
+    // started it, it is simply "Haven't started" (never "paused", which is for
+    // shows you watched at least once). Unpremiered shows stay "Haven't started"
+    // and live under Upcoming.
+    const airing =
       item.kind === "show" &&
       item.status === "watching" &&
       !!item.release_date &&
-      item.release_date <= new Date().toISOString().slice(0, 10);
-    if (!premiered) return "not_started";
-    const since = Math.max(
-      item.added_at
-        ? Date.parse(
-            /[zZ]|[+-]\d\d:?\d\d$/.test(item.added_at)
-              ? item.added_at
-              : item.added_at.replace(" ", "T") + "Z",
-          ) || 0
-        : 0,
-      Date.parse(item.release_date!) || 0,
-    );
-    // Never started is never "paused": after the window it falls back to
-    // "Haven't started" rather than "Haven't watched for a while".
-    return Date.now() - since < RECENT_DAYS * 86400_000
-      ? "watching"
-      : "not_started";
+      item.release_date <= new Date().toISOString().slice(0, 10) &&
+      !!item.has_upcoming;
+    return airing ? "watching" : "not_started";
   }
   const total = item.total_episodes ?? 0;
   // All episodes watched → finished (totals now come from the export, so this is

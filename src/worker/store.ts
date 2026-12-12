@@ -468,6 +468,7 @@ function rowToItem(r: any): LibraryItem {
     last_watched_at: r.last_watched_at ?? null,
     episodes_watched: watched,
     total_episodes: r.kind === "show" ? showTotal : metaTotal,
+    has_upcoming: !!r.has_upcoming,
   };
   // Grouping uses the *derived* status (watching vs paused vs finished).
   return { ...base, status: effectiveStatus(base) };
@@ -482,7 +483,8 @@ export async function getLibrary(
   const stmt = env.DB.prepare(
     `SELECT t.*, t.rowid AS ref, l.status, l.is_favorite, l.rating, l.added_at, l.last_watched_at,
             (SELECT COUNT(*) FROM watched_episodes w WHERE w.user_id = l.user_id AND w.title_id = l.title_id AND w.season > 0 AND w.watched = 1) AS episodes_watched,
-            (SELECT COUNT(*) FROM watched_episodes w WHERE w.user_id = l.user_id AND w.title_id = l.title_id AND w.season > 0) AS stored_total
+            (SELECT COUNT(*) FROM watched_episodes w WHERE w.user_id = l.user_id AND w.title_id = l.title_id AND w.season > 0) AS stored_total,
+            EXISTS(SELECT 1 FROM upcoming_episodes u WHERE u.title_id = l.title_id AND u.air_date >= date('now')) AS has_upcoming
      FROM library l JOIN titles t ON t.id = l.title_id
      WHERE l.user_id = ? ${where}
      ORDER BY COALESCE(l.last_watched_at, l.added_at) DESC NULLS LAST, t.rowid ASC`,
