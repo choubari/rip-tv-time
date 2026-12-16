@@ -480,7 +480,7 @@ export interface ShowSchedule {
   aired_episodes: number | null;
   /** Air date of the first episode of the first regular season. */
   first_season_start: string | null;
-  /** Air date of that season's last episode; null while any episode is undated. */
+  /** Air date of that season's last episode; null while it is still open-ended. */
   first_season_end: string | null;
 }
 
@@ -545,10 +545,15 @@ export async function showSchedule(
     );
     const dated = dates.filter((x): x is string => !!x).sort();
     first_season_start = dated[0] ?? null;
+    // Undated episodes mean "not finished yet" only while the first season is
+    // the newest one. Once a later season has aired or is scheduled, the first
+    // season is over whatever its undated entries say.
+    const laterSeason =
+      (last?.season_number ?? 0) > firstNumber ||
+      (next?.season_number ?? 0) > firstNumber;
+    const open = dated.length < dates.length && !laterSeason;
     first_season_end =
-      dates.length > 0 && dated.length === dates.length
-        ? dated[dated.length - 1]
-        : null;
+      dated.length === 0 || open ? null : dated[dated.length - 1];
   }
 
   return { upcoming, aired_episodes, first_season_start, first_season_end };
