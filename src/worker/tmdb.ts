@@ -551,7 +551,9 @@ export async function showSchedule(
     const laterSeason =
       (last?.season_number ?? 0) > firstNumber ||
       (next?.season_number ?? 0) > firstNumber;
-    const open = dated.length < dates.length && !laterSeason;
+    // A show TMDB says is over can't have a season still on air.
+    const ended = show.status === "Ended" || show.status === "Canceled";
+    const open = dated.length < dates.length && !laterSeason && !ended;
     // TMDB can list two broadcast runs as one season. The first episode it
     // marks as a finale is where the first run ended.
     const finale: string | undefined = (d.episodes ?? []).find(
