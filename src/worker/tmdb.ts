@@ -552,8 +552,13 @@ export async function showSchedule(
       (last?.season_number ?? 0) > firstNumber ||
       (next?.season_number ?? 0) > firstNumber;
     const open = dated.length < dates.length && !laterSeason;
+    // TMDB can list two broadcast runs as one season. The first episode it
+    // marks as a finale is where the first run ended.
+    const finale: string | undefined = (d.episodes ?? []).find(
+      (e: any) => e.episode_type === "finale" && e.air_date,
+    )?.air_date;
     first_season_end =
-      dated.length === 0 || open ? null : dated[dated.length - 1];
+      finale ?? (dated.length === 0 || open ? null : dated[dated.length - 1]);
   }
 
   return { upcoming, aired_episodes, first_season_start, first_season_end };
