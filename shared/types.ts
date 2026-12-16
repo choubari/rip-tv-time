@@ -59,7 +59,7 @@ export function effectiveStatus(item: {
   last_watched_at?: string | null;
   aired_episodes?: number | null; // regular episodes aired so far
   first_season_start?: string | null; // first episode of the first season airs
-  first_season_end?: string | null; // its last episode airs (null = not all dated)
+  first_season_end?: string | null; // its last episode airs (null = open-ended)
 }): Status {
   const watched = item.episodes_watched ?? 0;
 
