@@ -397,6 +397,7 @@ img {
 .detail-hero .overlay {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--bg));
 }
 .detail-head {
@@ -1448,4 +1449,44 @@ img {
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
+}
+
+/* Full-screen image viewer (detail artwork, person photo) */
+.zoomable {
+  cursor: zoom-in;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+  animation: fadein 0.15s ease;
+}
+.lightbox img {
+  max-width: 100vw;
+  max-height: 100vh;
+  object-fit: contain;
+  cursor: default;
+}
+.lightbox-close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
 }
