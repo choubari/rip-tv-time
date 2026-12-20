@@ -1,3 +1,4 @@
+import { ZoomableImage } from "../components/Lightbox";
 import { useEffect, useMemo, useState } from "react";
 import {
   Link,
@@ -345,10 +346,11 @@ export function Detail() {
     <>
       <div className="detail-hero">
         {t.backdrop_path ? (
-          <img
+          <ZoomableImage
             className="backdrop"
-            src={TMDB_IMG(t.backdrop_path, "w500")}
-            alt=""
+            path={t.backdrop_path}
+            size="w500"
+            alt={`${t.name} cover`}
           />
         ) : (
           <div
@@ -364,9 +366,9 @@ export function Detail() {
 
       <div className="detail-head">
         {t.poster_path ? (
-          <img
+          <ZoomableImage
             className="poster-sm"
-            src={TMDB_IMG(t.poster_path)}
+            path={t.poster_path}
             alt={t.name}
           />
         ) : (

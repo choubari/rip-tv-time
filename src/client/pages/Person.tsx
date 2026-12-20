@@ -4,6 +4,7 @@ import { TMDB_IMG } from "../../../shared/types";
 import type { PersonDetail, PersonCredit } from "../../worker/tmdb";
 import { api } from "../lib/api";
 import { useBack } from "../lib/navigation";
+import { ZoomableImage } from "../components/Lightbox";
 import { Loading } from "../components/Loading";
 
 export function Person() {
@@ -61,9 +62,10 @@ export function Person() {
 
       <div className="person-head">
         {p.profile_path ? (
-          <img
+          <ZoomableImage
             className="person-photo"
-            src={TMDB_IMG(p.profile_path, "w185")}
+            path={p.profile_path}
+            size="w185"
             alt={p.name}
           />
         ) : (
