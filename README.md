@@ -79,12 +79,13 @@ Upload **both together** for the best result.
 
 ```bash
 npm install
+cp .dev.vars.example .dev.vars   # enables on-screen sign-in links locally
 npm run db:migrate:local         # create tables in the local D1
 npm run dev                      # http://localhost:5173
 ```
 
-1. **Sign in** — enter any email. Without `RESEND_API_KEY`, the magic link is
-   printed in the terminal and shown in the UI — click it to log in.
+1. **Sign in** — enter any email. With `DEV_LINKS=true` and no `RESEND_API_KEY`,
+   the magic link is printed in the terminal and shown in the UI — click it to log in.
 2. **Add a TMDB key** — Profile → TMDB API key, paste a free key from
    [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) (v3 "API
    Key" or v4 Read Access Token). Powers posters, artwork, episode lists, search.
