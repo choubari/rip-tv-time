@@ -4,6 +4,7 @@ export interface Env {
   APP_URL: string;
   TMDB_API_KEY?: string;
   TVDB_API_KEY?: string; // optional fallback for season/episode metadata
+  DEV_LINKS?: string; // local dev only: show the magic link instead of emailing it
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
   // Deployment / access control

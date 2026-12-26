@@ -89,12 +89,19 @@ app.post(
         { error: "This app is invite-only. Ask the owner for access." },
         403,
       );
+    // Without an email provider the link can only be returned to the caller, which
+    // signs them in as whoever they typed. Allow that only when a developer has
+    // opted in with DEV_LINKS, so a missing secret in production fails closed.
+    const emailConfigured = !!(c.env.RESEND_API_KEY && c.env.MAIL_FROM);
+    if (!emailConfigured && c.env.DEV_LINKS !== "true")
+      return c.json(
+        { error: "Email sign-in isn't set up on this server." },
+        503,
+      );
     const token = await createMagicToken(c.env, email);
     const link = `${c.env.APP_URL}/api/auth/verify?token=${token}`;
     const { delivered, devLink } = await sendMagicLink(c.env, email, link);
-    // Only expose the link in the response when there is NO email provider (local
-    // self-host). With email configured, the link is delivered by email only.
-    const emailConfigured = !!(c.env.RESEND_API_KEY && c.env.MAIL_FROM);
+    // With email configured, the link is delivered by email only.
     return c.json({
       ok: true,
       delivered,
